@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculadora HTTP</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f0f0f0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .calc-wrapper {
+      background: #d4d4d4;
+      border-radius: 24px;
+      padding: 24px;
+      width: 300px;
+      box-shadow: 6px 6px 12px #b0b0b0, -4px -4px 10px #ffffff;
+    }
+
+    .display {
+      background: #1a1a1a;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .display .expression {
+      font-size: 13px;
+      color: #888;
+      min-height: 18px;
+      word-break: break-all;
+      text-align: right;
+      width: 100%;
+    }
+
+    .display .number {
+      font-size: 36px;
+      font-weight: 500;
+      color: #ffffff;
+      word-break: break-all;
+      text-align: right;
+      width: 100%;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 18px 0;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s;
+      box-shadow: 3px 3px 6px #b0b0b0, -2px -2px 5px #ffffff;
+    }
+
+    button:active {
+      transform: scale(0.95);
+      box-shadow: 1px 1px 3px #b0b0b0;
+    }
+
+    .btn-num {
+      background: #e0e0e0;
+      color: #333;
+    }
+
+    .btn-op {
+      background: #c8d8f0;
+      color: #185fa5;
+    }
+
+    .btn-clear {
+      background: #f7c1c1;
+      color: #a32d2d;
+      grid-column: span 2;
+    }
+
+    .btn-equal {
+      background: #185fa5;
+      color: #e6f1fb;
+    }
+
+    #status {
+      margin-top: 14px;
+      font-size: 11px;
+      text-align: center;
+      color: #888;
+    }
+  </style>
+</head>
+<body>
+  <div class="calc-wrapper">
+    <div class="display">
+      <span class="expression" id="expression"></span>
+      <span class="number" id="display">0</span>
+    </div>
+
+    <div class="buttons">
+      <button class="btn-clear" onclick="clearAll()">AC</button>
+      <button class="btn-op" onclick="inputOp('resto')">%</button>
+      <button class="btn-op" onclick="inputOp('divisao')">÷</button>
+
+      <button class="btn-num" onclick="inputNum('7')">7</button>
+      <button class="btn-num" onclick="inputNum('8')">8</button>
+      <button class="btn-num" onclick="inputNum('9')">9</button>
+      <button class="btn-op" onclick="inputOp('multiplicacao')">×</button>
+
+      <button class="btn-num" onclick="inputNum('4')">4</button>
+      <button class="btn-num" onclick="inputNum('5')">5</button>
+      <button class="btn-num" onclick="inputNum('6')">6</button>
+      <button class="btn-op" onclick="inputOp('subtracao')">−</button>
+
+      <button class="btn-num" onclick="inputNum('1')">1</button>
+      <button class="btn-num" onclick="inputNum('2')">2</button>
+      <button class="btn-num" onclick="inputNum('3')">3</button>
+      <button class="btn-op" onclick="inputOp('soma')">+</button>
+
+      <button class="btn-op" onclick="inputOp('potencia')" style="font-size:13px;">xʸ</button>
+      <button class="btn-num" onclick="inputNum('0')">0</button>
+      <button class="btn-num" onclick="inputNum('.')">.</button>
+      <button class="btn-equal" onclick="calcular()">=</button>
+    </div>
+
+    <div id="status">conecte ao servidor para operar</div>
+  </div>
+
+  <script>
+    let numA = '', numB = '', op = null, opLabel = '';
+    let digitandoB = false, resultadoExibido = false;
+
+    const opMap = { soma:'+', subtracao:'−', multiplicacao:'×', divisao:'÷', resto:'%', potencia:'xʸ' };
+
+    function updateDisplay(val) { document.getElementById('display').textContent = val; }
+    function updateExpr(val) { document.getElementById('expression').textContent = val; }
+    function setStatus(msg, cor) {
+      const s = document.getElementById('status');
+      s.textContent = msg;
+      s.style.color = cor || '#888';
+    }
+
+    function inputNum(n) {
+      if (resultadoExibido && !digitandoB) { clearAll(); }
+      if (!digitandoB) {
+        if (n === '.' && numA.includes('.')) return;
+        numA += n;
+        updateDisplay(numA);
+      } else {
+        if (n === '.' && numB.includes('.')) return;
+        numB += n;
+        updateDisplay(numB);
+        updateExpr(numA + ' ' + opLabel + ' ' + numB);
+      }
+    }
+
+    function inputOp(operacao) {
+      if (!numA) return;
+      if (numB && op) { calcular(); return; }
+      op = operacao;
+      opLabel = opMap[operacao];
+      digitandoB = true;
+      numB = '';
+      updateExpr(numA + ' ' + opLabel);
+    }
+
+    function clearAll() {
+      numA = ''; numB = ''; op = null; opLabel = '';
+      digitandoB = false; resultadoExibido = false;
+      updateDisplay('0');
+      updateExpr('');
+      setStatus('conecte ao servidor para operar');
+    }
+
+    async function calcular() {
+      if (!numA || !numB || !op) return;
+      setStatus('calculando...');
+      try {
+        const res = await fetch(`http://localhost:3000/${op}?a=${numA}&b=${numB}`);
+        const data = await res.json();
+        updateExpr(numA + ' ' + opLabel + ' ' + numB + ' =');
+        updateDisplay(data.resultado);
+        numA = String(data.resultado);
+        numB = ''; op = null; opLabel = '';
+        digitandoB = false; resultadoExibido = true;
+        setStatus('resposta da API recebida', '#0f6e56');
+      } catch(e) {
+        updateDisplay('Erro');
+        setStatus('servidor offline — rode: node server.js', '#a32d2d');
+      }
+    }
+  </script>
+</body>
+</html>

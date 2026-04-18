@@ -1,0 +1,13 @@
+{
+  "name": "calculadora-http",
+  "version": "1.0.0",
+  "description": "API de calculadora com Node.js puro + frontend HTML",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "client": "node client.js"
+  },
+  "dependencies": {
+    "readline-sync": "^1.4.10"
+  }
+}
